@@ -1,0 +1,6 @@
+{
+  "name": "Airtel Retailer Pro",
+  "description": "Independent demonstration telecom retail management platform for agents and admins with SIM stock, customer registration, commissions, and reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

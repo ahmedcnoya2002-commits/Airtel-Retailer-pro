@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">Airtel Retailer Pro</string>
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_customers">Customers</string>
+    <string name="nav_sims">SIMs</string>
+    <string name="nav_reports">Reports</string>
+    <string name="nav_admin">Admin</string>
+    <string name="cd_brand_logo">Airtel Retailer Pro emblem</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_sign_out">Sign out</string>
+    <string name="cd_export_pdf">Export PDF report</string>
+    <string name="cd_export_excel">Export Excel CSV report</string>
+    <string name="reg_screen_title">New Customer</string>
+    <string name="reg_screen_subtitle">Subscriber enrollment (demo)</string>
+    <string name="reg_demo_notice">Independent demo form · Not connected to official Airtel Malawi KYC</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_reset_form">Reset form</string>
+    <string name="cd_pick_date">Pick date of birth</string>
+    <string name="reg_submit_cta">Register Customer</string>
+    <string name="sales_report_title">Sales &amp; Registration</string>
+    <string name="sales_report_subtitle">Daily signups &amp; SIM activations</string>
+    <string name="sales_report_open_cta">View Charts</string>
+    <string name="my_perf_title">My Performance</string>
+    <string name="my_perf_subtitle">Goals, rank &amp; personal earnings</string>
+    <string name="my_perf_open_cta">My Performance</string>
+    <string name="withdraw_title">Withdraw to SIM</string>
+    <string name="withdraw_subtitle">Demo commission cash-out</string>
+    <string name="withdraw_demo_notice">Demo only · Does not execute real Airtel Money or SIM cash-out transactions</string>
+    <string name="withdraw_cta">Request Withdrawal (Demo)</string>
+</resources>

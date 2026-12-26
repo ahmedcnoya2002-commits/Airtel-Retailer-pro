@@ -1,0 +1,252 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net — default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared hardened helpers ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn() &&
+        request.auth.token.get('email_verified', false) == true &&
+        request.auth.token.get('email', '') == 'ahmedcnoya2002@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        isValidString(data.agentCode, 2, 32) &&
+        isValidString(data.displayName, 1, 100) &&
+        isValidString(data.email, 3, 120) &&
+        isValidOptionalString(data, 'phone', 32) &&
+        isValidString(data.shopLocation, 1, 100) &&
+        (data.role in ['ADMIN', 'AGENT']) &&
+        (data.seeded is bool) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCustomer(data, userId) {
+      return data.userId == userId &&
+        isValidString(data.fullName, 2, 100) &&
+        isValidString(data.phone, 7, 25) &&
+        isValidString(data.nationalId, 4, 32) &&
+        isValidString(data.dateOfBirth, 4, 20) &&
+        (data.gender in ['MALE', 'FEMALE', 'OTHER']) &&
+        isValidString(data.address, 2, 200) &&
+        isValidString(data.district, 2, 60) &&
+        (data.status in ['VERIFIED', 'PENDING']) &&
+        isValidString(data.agentCode, 2, 32) &&
+        isValidString(data.agentName, 2, 100) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSim(data, userId) {
+      return data.userId == userId &&
+        isValidString(data.serialNumber, 6, 30) &&
+        isValidString(data.phoneNumber, 7, 25) &&
+        (data.networkType in ['4G', '5G', 'ESIM']) &&
+        (data.status in ['AVAILABLE', 'SOLD']) &&
+        isValidString(data.assignedAgent, 2, 100) &&
+        isValidOptionalString(data, 'buyerName', 100) &&
+        (data.salePriceMwk is int || data.salePriceMwk is float) &&
+        data.salePriceMwk >= 0 && data.salePriceMwk <= 1000000 &&
+        (data.commissionMwk is int || data.commissionMwk is float) &&
+        data.commissionMwk >= 0 && data.commissionMwk <= 200000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAgent(data, userId) {
+      return data.userId == userId &&
+        isValidString(data.agentCode, 2, 32) &&
+        isValidString(data.fullName, 2, 100) &&
+        isValidString(data.phone, 7, 25) &&
+        isValidString(data.location, 2, 100) &&
+        (data.status in ['ACTIVE', 'SUSPENDED']) &&
+        (data.simQuota is int || data.simQuota is float) &&
+        data.simQuota >= 0 && data.simQuota <= 100000 &&
+        (data.totalSales is int || data.totalSales is float) &&
+        data.totalSales >= 0 && data.totalSales <= 1000000 &&
+        (data.totalRegistrations is int || data.totalRegistrations is float) &&
+        data.totalRegistrations >= 0 && data.totalRegistrations <= 1000000 &&
+        (data.commissionEarnedMwk is int || data.commissionEarnedMwk is float) &&
+        data.commissionEarnedMwk >= 0 && data.commissionEarnedMwk <= 100000000 &&
+        (data.canRegisterCustomers is bool) &&
+        (data.canSellSims is bool) &&
+        (data.canExportReports is bool) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTransaction(data, userId) {
+      return data.userId == userId &&
+        (data.txType in ['SIM_SALE', 'CUSTOMER_REG', 'COMMISSION_PAYOUT']) &&
+        isValidString(data.referenceCode, 3, 40) &&
+        isValidString(data.title, 2, 140) &&
+        (data.amountMwk is int || data.amountMwk is float) &&
+        data.amountMwk >= 0 && data.amountMwk <= 100000000 &&
+        (data.commissionMwk is int || data.commissionMwk is float) &&
+        data.commissionMwk >= 0 && data.commissionMwk <= 10000000 &&
+        isValidString(data.agentName, 2, 100) &&
+        isValidOptionalString(data, 'customerName', 100) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // ---- Collections ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll(['userId', 'agentCode', 'displayName', 'email', 'shopLocation', 'role', 'seeded', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'agentCode', 'displayName', 'email', 'phone', 'shopLocation', 'role', 'seeded', 'createdAt', 'updatedAt']) &&
+        (incoming().role == 'AGENT' || isBootstrapAdmin()) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'shopLocation', 'seeded', 'updatedAt'])) ||
+          (isBootstrapAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'shopLocation', 'role', 'seeded', 'updatedAt']))
+        );
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Subcollection: Customers
+      match /customers/{customerId} {
+        allow get: if isValidId(userId) && isValidId(customerId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(customerId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll(['userId', 'fullName', 'phone', 'nationalId', 'dateOfBirth', 'gender', 'address', 'district', 'status', 'agentCode', 'agentName', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'fullName', 'phone', 'nationalId', 'dateOfBirth', 'gender', 'address', 'district', 'status', 'agentCode', 'agentName', 'createdAt', 'updatedAt']) &&
+          isValidCustomer(incoming(), userId);
+
+        allow update: if isValidId(userId) && isValidId(customerId) &&
+          isOwner(userId) &&
+          isValidCustomer(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'nationalId', 'dateOfBirth', 'gender', 'address', 'district', 'status', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(customerId) && isOwner(userId);
+      }
+
+      // Subcollection: SIM Cards
+      match /sims/{simId} {
+        allow get: if isValidId(userId) && isValidId(simId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(simId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll(['userId', 'serialNumber', 'phoneNumber', 'networkType', 'status', 'assignedAgent', 'salePriceMwk', 'commissionMwk', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'serialNumber', 'phoneNumber', 'networkType', 'status', 'assignedAgent', 'buyerName', 'salePriceMwk', 'commissionMwk', 'createdAt', 'updatedAt']) &&
+          isValidSim(incoming(), userId);
+
+        allow update: if isValidId(userId) && isValidId(simId) &&
+          isOwner(userId) &&
+          isValidSim(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            // Mark AVAILABLE SIM as SOLD (terminal state guard unless admin)
+            (existing().status == 'AVAILABLE' &&
+              incoming().status == 'SOLD' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'buyerName', 'assignedAgent', 'salePriceMwk', 'commissionMwk', 'updatedAt'])) ||
+            // Update stock details while AVAILABLE
+            (existing().status == 'AVAILABLE' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['assignedAgent', 'networkType', 'salePriceMwk', 'commissionMwk', 'updatedAt'])) ||
+            // Admin override
+            (isBootstrapAdmin() &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'buyerName', 'assignedAgent', 'networkType', 'salePriceMwk', 'commissionMwk', 'updatedAt']))
+          );
+
+        allow delete: if isValidId(userId) && isValidId(simId) && isOwner(userId);
+      }
+
+      // Subcollection: Agents
+      match /agents/{agentId} {
+        allow get: if isValidId(userId) && isValidId(agentId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(agentId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll(['userId', 'agentCode', 'fullName', 'phone', 'location', 'status', 'simQuota', 'totalSales', 'totalRegistrations', 'commissionEarnedMwk', 'canRegisterCustomers', 'canSellSims', 'canExportReports', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'agentCode', 'fullName', 'phone', 'location', 'status', 'simQuota', 'totalSales', 'totalRegistrations', 'commissionEarnedMwk', 'canRegisterCustomers', 'canSellSims', 'canExportReports', 'createdAt', 'updatedAt']) &&
+          isValidAgent(incoming(), userId);
+
+        allow update: if isValidId(userId) && isValidId(agentId) &&
+          isOwner(userId) &&
+          isValidAgent(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'location', 'status', 'simQuota', 'totalSales', 'totalRegistrations', 'commissionEarnedMwk', 'canRegisterCustomers', 'canSellSims', 'canExportReports', 'updatedAt']);
+
+        allow delete: if isValidId(userId) && isValidId(agentId) && isOwner(userId);
+      }
+
+      // Subcollection: Transactions
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(txId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll(['userId', 'txType', 'referenceCode', 'title', 'amountMwk', 'commissionMwk', 'agentName', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'txType', 'referenceCode', 'title', 'amountMwk', 'commissionMwk', 'agentName', 'customerName', 'createdAt', 'updatedAt']) &&
+          isValidTransaction(incoming(), userId);
+
+        // Append-only ledger — updates and deletes denied except bootstrap admin
+        allow update: if isValidId(userId) && isValidId(txId) &&
+          isBootstrapAdmin() &&
+          isValidTransaction(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt;
+
+        allow delete: if isValidId(userId) && isValidId(txId) && isOwner(userId) && isBootstrapAdmin();
+      }
+    }
+  }
+}

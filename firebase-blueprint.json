@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated retailer or admin profile scoped to a Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "agentCode": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "shopLocation": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "AGENT"] },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "agentCode", "displayName", "email", "shopLocation", "role", "seeded", "createdAt", "updatedAt"]
+    },
+    "CustomerRecord": {
+      "title": "CustomerRecord",
+      "description": "Registered telecom customer demonstration record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "nationalId": { "type": "string" },
+        "dateOfBirth": { "type": "string" },
+        "gender": { "type": "string", "enum": ["MALE", "FEMALE", "OTHER"] },
+        "address": { "type": "string" },
+        "district": { "type": "string" },
+        "status": { "type": "string", "enum": ["VERIFIED", "PENDING"] },
+        "agentCode": { "type": "string" },
+        "agentName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "fullName", "phone", "nationalId", "dateOfBirth", "gender", "address", "district", "status", "agentCode", "agentName", "createdAt", "updatedAt"]
+    },
+    "SimCard": {
+      "title": "SimCard",
+      "description": "SIM card stock and sale record (demonstration data).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "serialNumber": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "networkType": { "type": "string", "enum": ["4G", "5G", "ESIM"] },
+        "status": { "type": "string", "enum": ["AVAILABLE", "SOLD"] },
+        "assignedAgent": { "type": "string" },
+        "buyerName": { "type": "string" },
+        "salePriceMwk": { "type": "number" },
+        "commissionMwk": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "serialNumber", "phoneNumber", "networkType", "status", "assignedAgent", "salePriceMwk", "commissionMwk", "createdAt", "updatedAt"]
+    },
+    "AgentRecord": {
+      "title": "AgentRecord",
+      "description": "Retail agent directory profile, sales metrics, and permissions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "agentCode": { "type": "string" },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "location": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "simQuota": { "type": "number" },
+        "totalSales": { "type": "number" },
+        "totalRegistrations": { "type": "number" },
+        "commissionEarnedMwk": { "type": "number" },
+        "canRegisterCustomers": { "type": "boolean" },
+        "canSellSims": { "type": "boolean" },
+        "canExportReports": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "agentCode", "fullName", "phone", "location", "status", "simQuota", "totalSales", "totalRegistrations", "commissionEarnedMwk", "canRegisterCustomers", "canSellSims", "canExportReports", "createdAt", "updatedAt"]
+    },
+    "RetailTransaction": {
+      "title": "RetailTransaction",
+      "description": "Ledger entry for SIM sales, customer registrations, and commissions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "txType": { "type": "string", "enum": ["SIM_SALE", "CUSTOMER_REG", "COMMISSION_PAYOUT"] },
+        "referenceCode": { "type": "string" },
+        "title": { "type": "string" },
+        "amountMwk": { "type": "number" },
+        "commissionMwk": { "type": "number" },
+        "agentName": { "type": "string" },
+        "customerName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Client submits FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "txType", "referenceCode", "title", "amountMwk", "commissionMwk", "agentName", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile and role."
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/CustomerRecord" },
+      "description": "Customer registrations isolated per authenticated workspace."
+    },
+    "/users/{userId}/sims/{simId}": {
+      "schema": { "$ref": "#/entities/SimCard" },
+      "description": "SIM card stock and sales isolated per authenticated workspace."
+    },
+    "/users/{userId}/agents/{agentId}": {
+      "schema": { "$ref": "#/entities/AgentRecord" },
+      "description": "Retail agents and permissions isolated per authenticated workspace."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/RetailTransaction" },
+      "description": "Transaction and commission ledger isolated per authenticated workspace."
+    }
+  }
+}
